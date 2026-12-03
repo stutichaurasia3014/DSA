@@ -1,94 +1,99 @@
+
 class Solution {
 public:
-    vector<int> topoSort(unordered_map<int, vector<int>>& adj, vector<int>& indegree)  {
-	    queue<int> que;
 
-	    for(int i = 0; i < adj.size(); i++) {
-	        if(indegree[i] == 0) {
-	            que.push(i);
-	        }
-	    }
-	    
-	
-	    vector<int> result;
-	    while(!que.empty()) {
-	        int u = que.front();
-	        result.push_back(u);
-	        que.pop();
-	        
-	        for(int &v : adj[u]) {
-	            indegree[v]--;
-	            
-	            if(indegree[v] == 0) {
-	                que.push(v);
-	            }
-	            
-	        }
-	    }
-	    
-	    return result.size() == adj.size() ? result : vector<int>();
-	}
-    
-    vector<int> sortItems(int n, int m, vector<int>& group, vector<vector<int>>& beforeItems) {
+    vector<int> topoSort(vector<vector<int>>& adj,
+                         vector<int>& indegree,
+                         int n) {
 
-    
+        queue<int> q;
+
+        for (int i = 0; i < n; i++) {
+            if (indegree[i] == 0) {
+                q.push(i);
+            }
+        }
+
+        vector<int> ans;
+
+        while (!q.empty()) {
+            int node = q.front();
+            q.pop();
+
+            ans.push_back(node);
+
+            for (int nei : adj[node]) {
+                indegree[nei]--;
+
+                if (indegree[nei] == 0) {
+                    q.push(nei);
+                }
+            }
+        }
+
+        if (ans.size() == n)
+            return ans;
+
+        return {};
+    }
+
+    vector<int> sortItems(int n, int m,
+                          vector<int>& group,
+                          vector<vector<int>>& beforeItems) {
+
+
         for (int i = 0; i < n; i++) {
             if (group[i] == -1) {
                 group[i] = m++;
             }
         }
 
-        unordered_map<int, vector<int>> itemGraph;
+        vector<vector<int>> itemAdj(n);
+        vector<vector<int>> groupAdj(m);
+
         vector<int> itemIndegree(n, 0);
-        for (int i = 0; i < n; ++i) {
-            itemGraph[i] = vector<int>();
-        }
-        
-   
-        unordered_map<int, vector<int>> groupGraph;
         vector<int> groupIndegree(m, 0);
-        for (int i = 0; i < m; ++i) {
-            groupGraph[i] = vector<int>();
-        }
-        
-  
-        
+
         for (int i = 0; i < n; i++) {
-            
+
             for (int prev : beforeItems[i]) {
-                
-                itemGraph[prev].push_back(i);
+
+                itemAdj[prev].push_back(i);
                 itemIndegree[i]++;
-                
-                if (group[i] != group[prev]) {
-                    int prevItemGroup = group[prev];
-                    int currItemGroup = group[i];
-                    
-                    groupGraph[prevItemGroup].push_back(currItemGroup);
-                    groupIndegree[currItemGroup]++;
+
+                if (group[prev] != group[i]) {
+                    groupAdj[group[prev]].push_back(group[i]);
+                    groupIndegree[group[i]]++;
                 }
             }
         }
-        
-     
-        vector<int> itemOrder  = topoSort(itemGraph, itemIndegree);
-        vector<int> groupOrder = topoSort(groupGraph, groupIndegree);
-        
-        if (itemOrder.empty() || groupOrder.empty()) {
-            return vector<int>();
-        }
-        
-        unordered_map<int, vector<int>> groupToItemsInOrder;
+
+        vector<int> itemOrder =
+            topoSort(itemAdj, itemIndegree, n);
+
+        if (itemOrder.empty() && n > 0)
+            return {};
+
+        vector<int> groupOrder =
+            topoSort(groupAdj, groupIndegree, m);
+
+        if (groupOrder.empty() && m > 0)
+            return {};
+
+        vector<vector<int>> groupItems(m);
+
         for (int item : itemOrder) {
-            int itemGroup = group[item];
-            groupToItemsInOrder[itemGroup].push_back(item);
+            groupItems[group[item]].push_back(item);
         }
-        
-        vector<int> result;
-        for (int group : groupOrder) {
-            result.insert(result.end(), groupToItemsInOrder[group].begin(), groupToItemsInOrder[group].end());
+
+        vector<int> ans;
+
+        for (int g : groupOrder) {
+            for (int item : groupItems[g]) {
+                ans.push_back(item);
+            }
         }
-        
-        return result;
+
+        return ans;
     }
 };
